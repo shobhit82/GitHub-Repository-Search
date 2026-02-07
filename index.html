@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHub Project</title>
+</head>
+<style>
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        text-align: center;
+        /* height: 100vh; */
+        width: 100%;
+        margin: 0;
+        margin-top: 150px;
+        /* background-image: url(./image/1319955.jpg); */
+        /* background-size: cover; */
+        display: flex;
+        align-items: center;
+        flex-direction: column;
+        justify-content: center;
+        background-color: rgb(227, 204, 248);
+        /* background-image: linear-gradient(white,rgb(244, 165, 250)) ; */
+        background-size: cover;
+
+    }
+
+    .app-container {
+        display: inline-block;
+        width: 50%;
+        padding: 25px;
+        background: #e190ef48;
+        margin-bottom: 50px;
+        border-radius: 10px;
+        box-shadow: 0px 0px 10px rgb(204, 166, 242);
+        background-image: radial-gradient(white,rgb(243, 189, 242));
+        filter: contrast(1);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .app-container h1 {
+        margin: 0;
+        margin-bottom: 30px;
+        color: black;
+    }
+
+    .app-container input {
+        padding: 8px;
+        width: 300px;
+        border-radius: 5px;
+        background-color: rgb(250, 244, 255);
+        border: 1px solid rgb(101, 19, 108);
+        outline: none;
+        margin-right: 10px;
+        box-sizing: border-box;
+        filter: brightness(1);
+        color: black;
+        font-family: 700;
+    }
+
+    .app-container button {
+        padding: 8px 12px;
+        border-radius: 15px;
+        outline: none;
+        border: 0;
+        background-color: rgb(255, 255, 255);
+        font-family: 900;
+        background-image: radial-gradient(white,rgb(115, 15, 122));
+        color: rgb(0, 0, 0);
+        cursor: pointer;
+    }
+
+    .app-container button:active {
+        transform: scale(.98);
+    }
+
+    #gh-avatar {
+        width: 100px;
+        height: 100px;
+        border-radius: 100%;
+        margin-top: 20px;
+    }
+
+   
+
+    .app-container .up p {
+        margin: 0;
+    }
+
+    .app-container .down {
+        /* width: 600px; */
+        /* background-color: yellowgreen; */
+        display: flex;
+        flex-direction: column;
+        align-items: start;
+        justify-content: center;
+
+    }
+
+    .app-container .down ul {
+        background-color: rgb(245, 202, 252);
+        padding: 5px;
+        box-sizing: border-box;
+        list-style: inside;
+    }
+
+    .app-container .down ul li {
+        /* background-color: orange; */
+        text-align: start;
+        /* background-color: rgb(250, 249, 249); */
+        background-color: rgb(225, 198, 251);
+        margin: 5px;
+        border-radius: 4px;
+        cursor: pointer;
+        padding: 5px;
+        box-sizing: border-box;
+
+    }
+    .app-container .down ul li:hover{
+        /* background-color: lightgray; */
+        background-color: rgb(216, 181, 249);
+    }
+
+    .app-container .hidden {
+        display: none;
+    }
+    #gh-error{
+        color: rgb(126, 10, 10);
+        font-weight: 600;
+        font-size: .8em;
+        margin-top: 4px;
+    }
+    @media (min-width:375px),(max-width:667px) {
+        body{
+            margin: 0;
+            width: 100%;
+            margin-top: 100px;
+            overflow-x: hidden;
+        }
+        .app-container{
+            /* width: 60%; */
+             display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+
+        }
+        .app-container input{
+            width: 200px;
+
+        }
+        .app-container button{
+            margin-top: 10px;
+        }
+        .app-container .down{
+            /* width: 300px; */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+       
+    }
+    
+    
+</style>
+
+<body>
+
+    <div class="app-container">
+        <h1><b>GitHub Finder</b></h1>
+
+        <div class="flex">
+            <input type="text" id="gh-input" placeholder="Enter GitHub Username..." />
+            <button onclick="fetchGitHubProfile()" id=""><b>Search</b></button>
+        </div>
+
+        <div id="gh-loader">
+            <div></div>
+            <p></p>
+        </div>
+
+        <div id="gh-error"></div>
+
+        <div id="gh-profile" class="hidden">
+            <div class="up">
+                <img src="" id="gh-avatar" alt="">
+                <h2 id="gh-name"></h2>
+                <p id="gh-bio"></p>
+                <div id="gh-stats"></div>
+            </div>
+
+            <div class="down">
+                <h3>Latest Repositories:</h3>
+                <ul id="gh-repo-list"></ul>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+
+        async function fetchGitHubProfile() {
+            let input = document.getElementById("gh-input");
+            let profileCard = document.getElementById("gh-profile");
+            let loader = document.getElementById("gh-loader");
+            let errorMsg = document.getElementById("gh-error");
+            let username = input.value.trim();
+
+            if (!username) {
+                alert("Please enter a username");
+                return;
+            }
+            profileCard.classList.add("hidden");
+            errorMsg.classList.add("hidden");
+            loader.classList.add("hidden");
+
+            try {
+                let userRes = await fetch(`https://api.github.com/users/${username}`);
+                if (!userRes.ok) throw new Error("-User not found..");
+                let user = await userRes.json();
+                let reposRes = await fetch(user.repos_url);
+                let repos = await reposRes.json();
+
+                document.getElementById("gh-avatar").src = user.avatar_url;
+                document.getElementById("gh-name").innerText = user.name || user.login;
+                document.getElementById("gh-bio").innerText = user.bio || "No bio avilable";
+                document.getElementById("gh-stats").innerText = `${user.public_repos} Repos • ${user.followers} Followers`;
+
+                let repoList = document.getElementById("gh-repo-list");
+                repoList.innerHTML = "";
+
+                repos.forEach(repo => {
+                    let li = document.createElement("li");
+                    li.className = "";
+                    li.innerHTML = `<span> ${repo.name}</span><span> ⭐${repo.stargazers_count}</span>`;
+
+                    repoList.appendChild(li);
+                });
+                profileCard.classList.remove("hidden");
+            } catch (err) {
+                errorMsg.innerText = err.message = "-User not found..";
+                errorMsg.classList.remove("hidden");
+            } finally {
+                loader.classList.add("hidden");
+            }
+        }
+
+    </script>
+
+</body>
+
+</html>
